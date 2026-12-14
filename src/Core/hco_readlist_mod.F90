@@ -501,6 +501,7 @@ CONTAINS
                 CALL HCO_ERROR( MSG, RC, THISLOC = LOC )
                 RETURN
              ENDIF
+             Lct%Dct%Dta%ReadRevision = Lct%Dct%Dta%ReadRevision + 1
           ENDIF
 
           ! We now have touched this data container

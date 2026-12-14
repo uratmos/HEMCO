@@ -27,6 +27,7 @@ MODULE HCO_FluxArr_Mod
 ! !PUBLIC MEMBER FUNCTIONS:
 !
   PUBLIC  :: HCO_EmisAdd
+  PUBLIC  :: HCO_EmisAdd_Checked
   PUBLIC  :: HCO_DepvAdd
   PUBLIC  :: HCO_FluxarrReset
 !
@@ -250,6 +251,63 @@ CONTAINS
     RC = HCO_SUCCESS
 
   END SUBROUTINE HCO_EmisAdd_3D_Dp
+!EOC
+
+!------------------------------------------------------------------------------
+!BOP
+!
+! !IROUTINE: HCO_EmisAdd_Checked
+!
+! !DESCRIPTION: Adds a reusable flux whose negative-value policy was checked
+!  by the caller. A surface flux has zeros above its first layer. Diagnostics
+!  still receive the full vertical array, including those zero layers.
+!
+! !INTERFACE:
+!
+  SUBROUTINE HCO_EmisAdd_Checked( HcoState, Flux, HcoID, ExtNr, Cat, Surface, RC )
+!
+! !INPUT PARAMETERS:
+!
+    INTEGER, INTENT(IN) :: HcoID, ExtNr, Cat         ! Species, extension, category
+    LOGICAL, INTENT(IN) :: Surface                   ! Flux confined to layer one
+!
+! !INPUT/OUTPUT PARAMETERS:
+!
+    TYPE(HCO_State), POINTER :: HcoState              ! HEMCO state
+    REAL(dp), INTENT(INOUT) :: Flux(HcoState%NX,HcoState%NY,HcoState%NZ)
+    INTEGER, INTENT(INOUT) :: RC                      ! Success or failure?
+!
+!EOP
+!------------------------------------------------------------------------------
+!BOC
+
+    ! Use ordinary scaling and its diagnostic path for a non-unit factor.
+    IF ( HcoState%Options%ScaleEmis ) THEN
+       IF ( HCO_ScaleGet(HcoID) /= 1.0_hp ) THEN
+          BLOCK
+             REAL(dp) :: Scaled(HcoState%NX,HcoState%NY,HcoState%NZ)
+             Scaled = Flux
+             CALL HCO_EmisAdd_3D_Dp( HcoState, Scaled, HcoID, RC, ExtNr=ExtNr, Cat=Cat )
+          END BLOCK
+          RETURN
+       ENDIF
+    ENDIF
+
+    CALL HCO_ArrAssert( HcoState%Spc(HcoID)%Emis, HcoState%NX, HcoState%NY, HcoState%NZ, RC )
+    IF ( RC /= HCO_SUCCESS ) RETURN
+
+    IF ( Surface ) THEN
+       HcoState%Spc(HcoID)%Emis%Val(:,:,1) = HcoState%Spc(HcoID)%Emis%Val(:,:,1) + Flux(:,:,1)
+    ELSE
+       HcoState%Spc(HcoID)%Emis%Val = HcoState%Spc(HcoID)%Emis%Val + Flux
+    ENDIF
+
+    CALL DiagnCheck( HcoState, ExtNr=ExtNr, Cat=Cat, HcoID=HcoID, Arr3D=Flux, RC=RC )
+    IF ( RC /= HCO_SUCCESS ) THEN
+       CALL HCO_ERROR( 'Unable to update diagnostics', RC, THISLOC='HCO_EmisAdd_Checked' )
+    ENDIF
+
+  END SUBROUTINE HCO_EmisAdd_Checked
 !EOC
 !------------------------------------------------------------------------------
 !                   Harmonized Emissions Component (HEMCO)                    !

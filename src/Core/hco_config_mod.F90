@@ -1368,7 +1368,7 @@ CONTAINS
 !
     ! Maximum number of nested brackets
     INTEGER, PARAMETER            :: MAXBRACKNEST = 10
-    INTEGER                       :: IDX, STRLEN, ExtNr
+    INTEGER                       :: IDX, STRLEN, ExtNr, Equal, First, Last, Sep, Assignment
     LOGICAL                       :: FOUND
     LOGICAL                       :: UseBracket, UseThis
     LOGICAL                       :: REV
@@ -1376,6 +1376,7 @@ CONTAINS
     INTEGER, SAVE                 :: SKIPLEVEL = 0
     CHARACTER(LEN=255), SAVE      :: AllBrackets(MAXBRACKNEST) = ''
     CHARACTER(LEN=255)            :: TmpBracket, CheckBracket, ThisBracket
+    CHARACTER(LEN=2047)           :: Schedule
     CHARACTER(LEN=512)            :: msg
 
     CHARACTER(LEN=255), PARAMETER :: LOC = 'BracketCheck (hco_config_mod.F90)'
@@ -1464,14 +1465,36 @@ CONTAINS
                 ThisBracket = CheckBracket
              ENDIF
 
-             ! Check if this bracket has been registered as being used.
-             ! Scan all extensions, including the core one.
-             CALL GetExtOpt( HcoConfig, -999, TRIM(ThisBracket), &
-                OptValBool=UseThis, FOUND=FOUND, RC=RC )
-             IF ( RC /= HCO_SUCCESS ) THEN
-                msg = 'Error when checking '// TRIM( thisBracket ) // '!'
-                CALL HCO_Error( msg, RC, thisLoc=loc )
-                RETURN
+             ! Option=Name brackets match a scalar option value or a name
+             ! in a comma-separated schedule of Name=YYYY-YYYY assignments.
+             Equal = INDEX(TRIM(ThisBracket),'=')
+             IF ( Equal > 0 ) THEN
+                CALL GetExtOpt( HcoConfig, -999, TRIM(ThisBracket(:Equal-1)), &
+                                OptValChar=Schedule, FOUND=FOUND, RC=RC )
+                IF ( RC /= HCO_SUCCESS ) RETURN
+                UseThis = FOUND .AND. ADJUSTL(Schedule) == ADJUSTL(ThisBracket(Equal+1:))
+                First = 1
+                DO WHILE ( FOUND .AND. .NOT. UseThis .AND. First <= LEN_TRIM(Schedule) )
+                   Sep = INDEX(Schedule(First:),',')
+                   Last = LEN_TRIM(Schedule)
+                   IF ( Sep > 0 ) Last = First+Sep-2
+                   Assignment = INDEX(Schedule(First:Last),'=')+First-1
+                   IF ( Assignment > First ) THEN
+                      UseThis = ADJUSTL(Schedule(First:Assignment-1)) == ADJUSTL(ThisBracket(Equal+1:))
+                      IF ( UseThis ) EXIT
+                   ENDIF
+                   First = Last+2
+                ENDDO
+             ELSE
+                ! Check if this bracket has been registered as being used.
+                ! Scan all extensions, including the core one.
+                CALL GetExtOpt( HcoConfig, -999, TRIM(ThisBracket), &
+                   OptValBool=UseThis, FOUND=FOUND, RC=RC )
+                IF ( RC /= HCO_SUCCESS ) THEN
+                   msg = 'Error when checking '// TRIM( thisBracket ) // '!'
+                   CALL HCO_Error( msg, RC, thisLoc=loc )
+                   RETURN
+                ENDIF
              ENDIF
 
              ! If bracket name was found in options, update the UseBracket
@@ -5119,6 +5142,7 @@ CONTAINS
     ! Zero logical fields of Dta for safety's sake
     Dta%MustFind      = .FALSE.
     Dta%UseSimYear    = .FALSE.
+    Dta%RepeatFirstYear = .FALSE.
     Dta%Discontinuous = .FALSE.
 
     ! Look for time cycle values
@@ -5144,10 +5168,11 @@ CONTAINS
        CASE( "RF" )
           Dta%CycleFlag     = HCO_CFLAG_RANGE
           Dta%MustFind      = .TRUE.
-       CASE( "RFY" )
+       CASE( "RFY", "RFYL" )
           Dta%CycleFlag     = HCO_CFLAG_RANGE
           Dta%MustFind      = .TRUE.
           Dta%UseSimYear    = .TRUE.
+          Dta%RepeatFirstYear = ( TRIM( TmCycle ) == "RFYL" )
        CASE( "RFY3" )
           Dta%CycleFlag     = HCO_CFLAG_RANGE
           Dta%MustFind      = .TRUE.
@@ -5163,10 +5188,11 @@ CONTAINS
           Dta%CycleFlag     = HCO_CFLAG_EXACT
           Dta%UpdtFlag      = HCO_UFLAG_ONCE
           Dta%MustFind      = .TRUE.
-       CASE( "EFY" )
+       CASE( "EFY", "EFYL" )
           Dta%CycleFlag     = HCO_CFLAG_EXACT
           Dta%MustFind      = .TRUE.
           Dta%UseSimYear    = .TRUE.
+          Dta%RepeatFirstYear = ( TRIM( TmCycle ) == "EFYL" )
        CASE( "EFYO" )
           Dta%CycleFlag     = HCO_CFLAG_EXACT
           Dta%UpdtFlag      = HCO_UFLAG_ONCE

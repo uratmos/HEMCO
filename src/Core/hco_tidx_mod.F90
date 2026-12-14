@@ -836,7 +836,11 @@ CONTAINS
     IF ( Lct%Dct%Dta%CycleFlag == HCO_CFLAG_RANGE ) THEN
 
        ! Are we in range?
-       InRange = tIDx_IsInRange ( Lct, cYr, cMt, cDy, cHr )
+       IF ( Lct%Dct%Dta%RepeatFirstYear ) THEN
+          InRange = tIDx_IsInRange ( Lct, MAX(cYr,Lct%Dct%Dta%ncYrs(1)), cMt, cDy, cHr )
+       ELSE
+          InRange = tIDx_IsInRange ( Lct, cYr, cMt, cDy, cHr )
+       ENDIF
 
        IF ( InRange ) THEN
           readYr = cYr
@@ -858,6 +862,8 @@ CONTAINS
        ! in HEMCO configuration file
        CALL TimeShift_Apply ( HcoState, Lct, &
                               readYr, readMt, readDy, readHr, readMn, RC )
+
+       IF ( InRange ) CALL Repeat_First_Year()
 
        ! Don't need below
        RETURN
@@ -881,6 +887,8 @@ CONTAINS
        ! in HEMCO configuration file
        CALL TimeShift_Apply ( HcoState, Lct, &
                               readYr, readMt, readDy, readHr, readMn, RC )
+
+       CALL Repeat_First_Year()
 
        ! Don't need below
        RETURN
@@ -947,6 +955,21 @@ CONTAINS
 
     ! Return w/ success
     RC = HCO_SUCCESS
+
+  CONTAINS
+
+    SUBROUTINE Repeat_First_Year()
+      ! Apply the date offset on the simulation calendar before mapping the
+      ! archive year. Next-day reads can then wrap from December to January.
+      ! A leap day mapped to a non-leap year repeats February 28.
+      IF ( Lct%Dct%Dta%RepeatFirstYear .AND. readYr < Lct%Dct%Dta%ncYrs(1) ) THEN
+         readYr = Lct%Dct%Dta%ncYrs(1)
+         IF ( readMt == 2 .AND. readDy == 29 ) THEN
+            IF ( MOD(readYr,4) /= 0 .OR. &
+                 ( MOD(readYr,100) == 0 .AND. MOD(readYr,400) /= 0 ) ) readDy = 28
+         ENDIF
+      ENDIF
+    END SUBROUTINE Repeat_First_Year
 
   END SUBROUTINE HCO_GetPrefTimeAttr
 !EOC

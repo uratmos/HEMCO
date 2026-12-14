@@ -107,6 +107,7 @@ CONTAINS
     USE HCOX_Finn_Mod,          ONLY : HCOX_FINN_Init
     USE HCOX_GFAS_Mod,          ONLY : HCOX_GFAS_Init
     USE HCOX_GC_RnPbBe_Mod,     ONLY : HCOX_GC_RnPbBe_Init
+    USE HCOX_GC_14CO_Mod,       ONLY : HCOX_GC_14CO_Init
     USE HCOX_GC_POPs_Mod,       ONLY : HCOX_GC_POPs_Init
     USE HCOX_Volcano_Mod,       ONLY : HCOX_Volcano_Init
     USE HCOX_Iodine_Mod,        ONLY : HCOX_Iodine_Init
@@ -313,6 +314,13 @@ CONTAINS
           RETURN
        ENDIF
 
+       CALL HCOX_GC_14CO_Init( HcoState, 'GC_14CO', ExtState,  RC )
+       IF ( RC /= HCO_SUCCESS ) THEN
+          ErrMsg = 'Error encountered in "HCOX_GC_14CO_Init"!'
+          CALL HCO_ERROR( ErrMsg, RC, ThisLoc )
+          RETURN
+       ENDIF
+
        !--------------------------------------------------------------------
        ! Extension for GEOS-Chem POPs specialty simulation
        !--------------------------------------------------------------------
@@ -425,6 +433,7 @@ CONTAINS
     USE HCOX_FINN_Mod,          ONLY : HCOX_FINN_Run
     USE HCOX_GFAS_Mod,          ONLY : HCOX_GFAS_Run
     USE HCOX_GC_RnPbBe_Mod,     ONLY : HCOX_GC_RnPbBe_Run
+    USE HCOX_GC_14CO_Mod,       ONLY : HCOX_GC_14CO_Run
     USE HCOX_GC_POPs_Mod,       ONLY : HCOX_GC_POPs_Run
     USE HCOX_Volcano_Mod,       ONLY : HCOX_Volcano_Run
     USE HCOX_Iodine_Mod,        ONLY : HCOX_Iodine_Run
@@ -659,6 +668,15 @@ CONTAINS
           ENDIF
        ENDIF
 
+       IF ( ExtState%GC_14CO > 0 ) THEN
+          CALL HCOX_GC_14CO_Run( ExtState, HcoState, RC )
+          IF ( RC /= HCO_SUCCESS ) THEN
+             ErrMsg = 'Error encountered in "HCOX_GC_14CO_Run"!'
+             CALL HCO_ERROR( ErrMsg, RC, ThisLoc )
+             RETURN
+          ENDIF
+       ENDIF
+
        !--------------------------------------------------------------------
        ! Emissions for GEOS-Chem POPs specialty simulation
        !--------------------------------------------------------------------
@@ -768,6 +786,7 @@ CONTAINS
     USE HCOX_FINN_Mod,          ONLY : HCOX_FINN_Final
     USE HCOX_GFAS_Mod,          ONLY : HCOX_GFAS_Final
     USE HCOX_GC_RnPbBe_Mod,     ONLY : HCOX_GC_RnPbBe_Final
+    USE HCOX_GC_14CO_Mod,       ONLY : HCOX_GC_14CO_Final
     USE HCOX_GC_POPs_Mod,       ONLY : HCOX_GC_POPs_Final
     USE HCOX_Volcano_Mod,       ONLY : HCOX_Volcano_Final
     USE HCOX_Iodine_Mod,        ONLY : HCOX_Iodine_Final
@@ -857,6 +876,10 @@ CONTAINS
 
           IF ( ExtState%GC_RnPbBe > 0 ) THEN
              CALL HCOX_GC_RnPbBe_Final( ExtState )
+          ENDIF
+
+          IF ( ExtState%GC_14CO > 0 ) THEN
+             CALL HCOX_GC_14CO_Final( ExtState )
           ENDIF
 
           IF ( ExtState%GC_POPs > 0  ) THEN

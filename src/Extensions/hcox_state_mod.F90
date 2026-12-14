@@ -112,6 +112,7 @@ MODULE HCOX_STATE_MOD
      INTEGER                   :: GFED           ! GFED biomass burning
      INTEGER                   :: FINN           ! FINN biomass burning
      INTEGER                   :: GFAS           ! GFAS biomass burning (3D)
+     INTEGER                   :: GC_14CO        ! GEOS-Chem carbon-14 monoxide simulation
      INTEGER                   :: GC_RnPbBe      ! GEOS-Chem Rn-Pb-Be simulation
      INTEGER                   :: GC_POPs        ! GEOS-Chem POPs simulation
      INTEGER                   :: Wetland_CH4    ! Methane emiss from wetlands
@@ -312,6 +313,7 @@ CONTAINS
     ExtState%FINN           = -1
     ExtState%GFAS           = -1
     ExtState%GC_RnPbBe      = -1
+    ExtState%GC_14CO        = -1
     ExtState%GC_POPs        = -1
     ExtState%Wetland_CH4    = -1
     ExtState%TOMAS_Jeagle   = -1

@@ -348,6 +348,7 @@ MODULE HCO_TYPES_MOD
      INTEGER                     :: CycleFlag ! cycle flag
      LOGICAL                     :: MustFind  ! file must be found
      LOGICAL                     :: UseSimYear! use simulation year
+     LOGICAL                     :: RepeatFirstYear = .FALSE. ! reuse earliest year
      LOGICAL                     :: Discontinuous ! discontinuous dataset?
      INTEGER                     :: UpdtFlag  ! update flag
      LOGICAL                     :: ncRead    ! read from source?
@@ -367,6 +368,7 @@ MODULE HCO_TYPES_MOD
      INTEGER                     :: EmisL2Unit ! emission level 2 unit
      INTEGER                     :: EmisLmode  ! emission level mode: 1 or 2
      INTEGER                     :: nt        ! time dimension: length of Arr
+     INTEGER                     :: ReadRevision = 0 ! successful file reads
      INTEGER                     :: DeltaT    ! temp. resolution of array [h]
      LOGICAL                     :: IsLocTime ! local time?
      LOGICAL                     :: IsConc    ! concentration data?
